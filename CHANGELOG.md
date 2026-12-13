@@ -46,7 +46,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
   combined names must be updated. `instrument` now also starts
   `hackney`. h2 0.15.1 notices a vanished peer at once instead of after
   about five seconds.
-- masque now uses quic 3.3.2, h2 0.18.3 and h1 0.13.1. Connections use less CPU and memory, idle ones most of all, and drop old encryption keys as soon as they are no longer needed. An HTTP/3 peer that sends a malformed datagram now has its connection closed, as RFC 9297 requires. Over HTTP/3, a peer
+- masque now uses quic 3.4.0. Over HTTP/3, a request the client cancels
+  while the proxy is still answering it no longer keeps running, datagrams
+  that arrive after the peer has ended its side of a tunnel are dropped, as
+  RFC 9297 requires, and bursts of small datagrams share packets, so they
+  are less exposed to loss. The listener also holds up better against
+  floods of new connections and misbehaving peers.
+- masque uses h2 0.18.3 and h1 0.13.1, and with them and quic 3.3.2 connections use less CPU and memory, idle ones most of all, and drop old encryption keys as soon as they are no longer needed. An HTTP/3 peer that sends a malformed datagram now has its connection closed, as RFC 9297 requires. Over HTTP/3, a peer
   certificate issued for another purpose than TLS is now refused. A UDP
   payload is checked against what the network path carries now rather than
   the peer's advertised limit, so a large payload on a new connection is

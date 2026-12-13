@@ -66,7 +66,7 @@ sequenceDiagram
 
 ## Dependency contracts
 
-These are the calls and messages masque depends on. The versions pinned in `rebar.config` today are `quic` 3.3.2, `h2` 0.18.3, `h1` (`erlang_h1`) 0.13.1 and `instrument` 2.0.0.
+These are the calls and messages masque depends on. The versions pinned in `rebar.config` today are `quic` 3.4.0, `h2` 0.18.3, `h1` (`erlang_h1`) 0.13.1 and `instrument` 2.0.0.
 
 ### quic_h3 (package `quic`)
 
@@ -79,6 +79,8 @@ Assumptions:
 - `quic_h3:connect/3` returns `{error, Reason}` with the reason the server closed with when it closes right after the handshake, for example `{peer_closed, transport, 16#174, _, _}` (TLS alert certificate_required) from a listener that requires client certificates (quic 3.3.0; it used to crash the caller or wait for `connect_timeout`).
 - `connection_handler` is `fun(ConnPid) -> map()`; it runs inside the quic listener process and its `owner`, `handler` and `h3_datagram_enabled` keys override the listener defaults for that connection.
 - The dispatch `handler` fun is called in a freshly spawned process per request.
+- Since quic 3.4.0 that process is stopped, with exit reason `{shutdown, Event}`, when the client resets the stream, sends STOP_SENDING or closes the connection, unless a process registered for the stream with `set_stream_handler`. Every masque server session registers from its own process, so a live tunnel is not affected; a request cancelled while it is dispatched just ends its dispatch process.
+- Since quic 3.4.0 datagrams for a stream whose peer has ended its side are dropped by `quic_h3` (RFC 9297 section 2.1), and a server's GOAWAY names the stream after the last request it accepted, resetting later ones with H3_REQUEST_REJECTED.
 - `settings` must carry `enable_connect_protocol => 1` and `h3_datagram => 1` (`merged_settings/1` in `masque_server`).
 - In server role, body bytes of a stream nobody claimed are buffered by `quic_h3` (bounded by `max_buffered_body`; overflow resets that stream with `H3_EXCESSIVE_LOAD`). `set_stream_handler/4` with `drain_buffer => false` replays them to the new handler as messages. The default, `drain_buffer => true`, returns them in the reply instead.
 - `send_data/4` returns `{error, send_queue_full}` when the stream's queue is full.
